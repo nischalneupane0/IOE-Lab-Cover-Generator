@@ -104,7 +104,7 @@ class CoverPreferences(context: Context) {
 
         val members = (0 until 4).map { idx ->
             GroupMember(
-                name = prefs.getString("member_name_$idx", if (idx == 0) "Nischal Neupane" else "") ?: "",
+                name = prefs.getString("member_name_$idx", if (idx == 0) "John Doe" else "") ?: "",
                 roll = prefs.getString("member_roll_$idx", if (idx == 0) "079BEL053" else "") ?: ""
             )
         }
@@ -155,7 +155,7 @@ class CoverPreferences(context: Context) {
             labNumber = prefs.getString(KEY_LAB_NUMBER, "") ?: "",
             submissionDate = selectedDate,
             dateFormatStyle = dateFormatStyle,
-            studentName = prefs.getString(KEY_STUDENT_NAME, "Nischal Neupane") ?: "",
+            studentName = prefs.getString(KEY_STUDENT_NAME, "John Doe") ?: "",
             rollNumber = prefs.getString(KEY_ROLL_NUMBER, "079BEL053") ?: "",
             section = prefs.getString(KEY_SECTION, "CD") ?: "",
             subgroup = prefs.getString(KEY_SUBGROUP, "C") ?: "",

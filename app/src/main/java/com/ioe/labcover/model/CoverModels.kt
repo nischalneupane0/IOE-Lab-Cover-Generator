@@ -240,14 +240,14 @@ data class CoverUiState(
     val dateFormatStyle: DateFormatStyle = DateFormatStyle.LONG,
 
     // Individual submitted by
-    val studentName: String = "Nischal Neupane",
+    val studentName: String = "John Doe",
     val rollNumber: String = "079BEL053",
     val section: String = "CD",
     val subgroup: String = "C",
 
     // Group submitted by (4 members)
     val members: List<GroupMember> = listOf(
-        GroupMember(name = "Nischal Neupane", roll = "079BEL053"),
+        GroupMember(name = "John Doe", roll = "079BEL053"),
         GroupMember(),
         GroupMember(),
         GroupMember()
