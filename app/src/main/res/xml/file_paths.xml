@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <cache-path name="shared_pdfs" path="pdfs/" />
+    <files-path name="saved_pdfs" path="pdfs/" />
+    <files-path name="legacy_covers_internal" path="LabCovers/" />
+    <external-files-path name="legacy_covers" path="Documents/LabCovers/" />
+</paths>

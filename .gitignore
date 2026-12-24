@@ -1,0 +1,26 @@
+# Gradle / Kotlin / Android build artifacts
+.gradle/
+.kotlin/
+build/
+app/build/
+*.iml
+local.properties
+
+# Android Studio / IDE
+.idea/
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Signing keys & local secrets
+*.jks
+*.keystore
+
+# OS metadata
+desktop.ini
+Thumbs.db
+.DS_Store
+
+# Generated APKs (distributed via GitHub Releases)
+*.apk
+*.aab
