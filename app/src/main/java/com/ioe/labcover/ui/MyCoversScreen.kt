@@ -50,7 +50,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -143,13 +142,20 @@ fun MyCoversScreen(onBack: () -> Unit) {
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {
-                Icon(
-                    Icons.Rounded.FolderOpen,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(56.dp)
-                )
-                Spacer(Modifier.height(12.dp))
+                Surface(
+                    shape = RoundedCornerShape(24.dp),
+                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f)
+                ) {
+                    Icon(
+                        Icons.Rounded.FolderOpen,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier
+                            .padding(20.dp)
+                            .size(44.dp)
+                    )
+                }
+                Spacer(Modifier.height(16.dp))
                 Text("No saved covers yet", style = MaterialTheme.typography.titleMedium)
                 Spacer(Modifier.height(4.dp))
                 Text(
@@ -214,34 +220,39 @@ private fun SavedCoverRow(
     onDelete: () -> Unit
 ) {
     val context = LocalContext.current
-    val cachedThumb = remember(cover.uri, cover.modifiedMillis, cover.sizeBytes) {
-        SavedCoversRepository.getCachedThumbnail(cover, 180)
+    var thumbnail by remember(cover.uri, cover.modifiedMillis, cover.sizeBytes) {
+        mutableStateOf(SavedCoversRepository.getCachedThumbnail(cover, 180))
     }
-    val thumbnail by produceState(initialValue = cachedThumb, cover.uri, cover.modifiedMillis, cover.sizeBytes) {
-        if (value == null) {
-            value = withContext(Dispatchers.IO) { SavedCoversRepository.renderThumbnail(context, cover, 180) }
+    LaunchedEffect(cover.uri, cover.modifiedMillis, cover.sizeBytes) {
+        if (thumbnail == null) {
+            thumbnail = withContext(Dispatchers.IO) {
+                SavedCoversRepository.renderThumbnail(context, cover, 180)
+            }
         }
     }
 
     Surface(
         onClick = onOpen,
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.surface,
+        shadowElevation = 1.dp,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
         Row(
-            modifier = Modifier.padding(10.dp),
+            modifier = Modifier.padding(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Box(
+            Surface(
                 modifier = Modifier
                     .width(60.dp)
-                    .height(85.dp)
-                    .clip(RoundedCornerShape(6.dp))
-                    .background(Color.White),
-                contentAlignment = Alignment.Center
+                    .height(85.dp),
+                shape = RoundedCornerShape(6.dp),
+                color = Color.White,
+                shadowElevation = 2.dp,
+                border = BorderStroke(0.75.dp, MaterialTheme.colorScheme.outlineVariant)
             ) {
+                Box(contentAlignment = Alignment.Center) {
                 val bmp = thumbnail
                 if (bmp != null) {
                     Image(
@@ -256,6 +267,7 @@ private fun SavedCoverRow(
                         contentDescription = null,
                         tint = Color(0xFFC62828)
                     )
+                }
                 }
             }
             Spacer(Modifier.width(12.dp))

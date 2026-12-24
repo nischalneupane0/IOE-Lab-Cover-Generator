@@ -2,6 +2,7 @@ package com.ioe.labcover.util
 
 import com.ioe.labcover.model.AdDate
 import com.ioe.labcover.model.BsDate
+import com.ioe.labcover.model.DateFormatStyle
 import java.util.Calendar
 import java.util.TimeZone
 
@@ -265,14 +266,20 @@ object BsDateConverter {
     fun firstDayOfWeekOfBsMonth(year: Int, month: Int): Int =
         dayOfWeekAd(toAd(BsDate(year, month, 1)))
 
-    fun formatBs(bs: BsDate): String {
-        val name = bsMonthNames.getOrElse(bs.month - 1) { bsMonthNames.first() }
-        return "$name ${bs.day}, ${bs.year}"
+    fun formatBs(bs: BsDate, style: DateFormatStyle = DateFormatStyle.LONG): String = when (style) {
+        DateFormatStyle.LONG -> {
+            val name = bsMonthNames.getOrElse(bs.month - 1) { bsMonthNames.first() }
+            "$name ${bs.day}, ${bs.year}"
+        }
+        DateFormatStyle.SLASH -> "%04d/%02d/%02d".format(bs.year, bs.month, bs.day)
     }
 
-    fun formatAd(ad: AdDate): String {
-        val name = adMonthShortNames.getOrElse(ad.month - 1) { adMonthShortNames.first() }
-        return "$name ${ad.day}, ${ad.year}"
+    fun formatAd(ad: AdDate, style: DateFormatStyle = DateFormatStyle.LONG): String = when (style) {
+        DateFormatStyle.LONG -> {
+            val name = adMonthShortNames.getOrElse(ad.month - 1) { adMonthShortNames.first() }
+            "$name ${ad.day}, ${ad.year}"
+        }
+        DateFormatStyle.SLASH -> "%04d/%02d/%02d".format(ad.year, ad.month, ad.day)
     }
 
     fun todayAdInKathmandu(): AdDate {

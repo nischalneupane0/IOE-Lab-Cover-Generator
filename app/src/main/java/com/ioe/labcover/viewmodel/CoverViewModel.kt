@@ -8,6 +8,7 @@ import com.ioe.labcover.model.CalendarSystem
 import com.ioe.labcover.model.CoverFont
 import com.ioe.labcover.model.CoverTemplate
 import com.ioe.labcover.model.CoverUiState
+import com.ioe.labcover.model.DateFormatStyle
 import com.ioe.labcover.model.FontScalePresets
 import com.ioe.labcover.model.FontScaleSection
 import com.ioe.labcover.model.IoeCatalog
@@ -36,25 +37,13 @@ class CoverViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun onSubmissionModeChange(mode: SubmissionMode) {
-        updateAndPersist { state ->
-            if (state.submissionMode == mode) return@updateAndPersist state
-            val oldEffective = state.effectiveTemplate
-            val newTemplate = if (mode == SubmissionMode.GROUP) {
-                CoverTemplate.COMPILED
-            } else {
-                state.lastIndividualTemplate
-            }
-            val newHeading = if (state.heading.trim() == CoverTemplate.defaultHeadingFor(state.submissionMode, oldEffective)) {
-                CoverTemplate.defaultHeadingFor(mode, newTemplate)
-            } else {
-                state.heading
-            }
-            state.copy(
-                submissionMode = mode,
-                template = newTemplate,
-                heading = newHeading
-            )
-        }
+        val current = _uiState.value
+        if (current.submissionMode == mode) return
+        // Save the outgoing mode's draft separately, then load the target mode's own draft
+        preferences.save(current, synchronous = true)
+        val next = preferences.load(mode)
+        preferences.saveActiveMode(mode)
+        _uiState.value = next
     }
 
     fun onTemplateChange(newTemplate: CoverTemplate) {
@@ -117,22 +106,42 @@ class CoverViewModel(application: Application) : AndroidViewModel(application) {
         updateAndPersist { it.copy(labNumber = value.take(CoverUiState.MAX_LAB)) }
     }
 
-    fun onDateSelected(calendar: CalendarSystem, adDate: AdDate, bsDate: BsDate?) {
-        val formatted = when (calendar) {
-            CalendarSystem.BS -> {
-                val resolvedBs = bsDate ?: BsDateConverter.toBs(adDate)
-                if (resolvedBs != null) BsDateConverter.formatBs(resolvedBs)
-                else BsDateConverter.formatAd(adDate)
-            }
-            CalendarSystem.AD -> BsDateConverter.formatAd(adDate)
+    private fun formatSelectedDate(
+        calendar: CalendarSystem,
+        adDate: AdDate,
+        bsDate: BsDate?,
+        style: DateFormatStyle
+    ): String = when (calendar) {
+        CalendarSystem.BS -> {
+            val resolvedBs = bsDate ?: BsDateConverter.toBs(adDate)
+            if (resolvedBs != null) BsDateConverter.formatBs(resolvedBs, style)
+            else BsDateConverter.formatAd(adDate, style)
         }
-        updateAndPersist {
-            it.copy(
+        CalendarSystem.AD -> BsDateConverter.formatAd(adDate, style)
+    }
+
+    fun onDateSelected(calendar: CalendarSystem, adDate: AdDate, bsDate: BsDate?) {
+        updateAndPersist { state ->
+            val formatted = formatSelectedDate(calendar, adDate, bsDate, state.dateFormatStyle)
+            state.copy(
                 submissionDate = SelectedSubmissionDate(
                     adDate = adDate,
                     calendar = calendar,
                     formattedText = formatted
                 )
+            )
+        }
+    }
+
+    fun onDateFormatStyleChange(style: DateFormatStyle) {
+        updateAndPersist { state ->
+            val existing = state.submissionDate
+            val updatedDate = existing?.copy(
+                formattedText = formatSelectedDate(existing.calendar, existing.adDate, null, style)
+            )
+            state.copy(
+                dateFormatStyle = style,
+                submissionDate = updatedDate
             )
         }
     }
@@ -146,7 +155,7 @@ class CoverViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun onRollNumberChange(value: String) {
-        updateAndPersist { it.copy(rollNumber = value.take(CoverUiState.MAX_ROLL)) }
+        updateAndPersist { it.copy(rollNumber = value.uppercase().take(CoverUiState.MAX_ROLL)) }
     }
 
     fun onSectionChange(value: String) {
@@ -170,7 +179,7 @@ class CoverViewModel(application: Application) : AndroidViewModel(application) {
         updateAndPersist { state ->
             if (index !in state.members.indices) return@updateAndPersist state
             val updated = state.members.toMutableList()
-            updated[index] = updated[index].copy(roll = value.take(CoverUiState.MAX_ROLL))
+            updated[index] = updated[index].copy(roll = value.uppercase().take(CoverUiState.MAX_ROLL))
             state.copy(members = updated)
         }
     }
@@ -184,9 +193,10 @@ class CoverViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun onSectionScaleChange(section: FontScaleSection, percent: Int) {
+        val clamped = percent.coerceIn(FontScalePresets.MIN, FontScalePresets.MAX)
         updateAndPersist { state ->
             val updated = state.sectionScales.toMutableMap()
-            updated[section] = percent
+            updated[section] = clamped
             state.copy(sectionScales = updated)
         }
     }
@@ -200,7 +210,8 @@ class CoverViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun onResetToSample() {
-        preferences.clear()
-        _uiState.value = CoverUiState()
+        val mode = _uiState.value.submissionMode
+        preferences.clear(mode)
+        _uiState.value = preferences.defaultStateFor(mode)
     }
 }

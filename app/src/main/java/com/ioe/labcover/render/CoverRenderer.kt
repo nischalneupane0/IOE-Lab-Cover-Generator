@@ -71,23 +71,31 @@ class CoverRenderer {
         textPaint.typeface = typefaceCache[state.coverFont] ?: Typeface.DEFAULT_BOLD
 
         val institutionScale = state.scaleFor(FontScaleSection.INSTITUTION)
-        val reportScale = state.scaleFor(FontScaleSection.REPORT)
+        // Old 90% is the new 100% baseline for the Lab Report section
+        val reportScale = state.scaleFor(FontScaleSection.REPORT) * 0.9f
         val dateScale = state.scaleFor(FontScaleSection.DATE)
         val individualByScale = state.scaleFor(FontScaleSection.INDIVIDUAL_BY)
         val groupByScale = state.scaleFor(FontScaleSection.GROUP_BY)
         val toScale = state.scaleFor(FontScaleSection.TO)
+
+        // Pre-compute wrapped campus lines so long affiliated college names wrap cleanly instead of shrinking
+        val campusFontSize = 20.04f * institutionScale
+        val campusLineHeight = 25f * institutionScale
+        val campusLines = wrapTitle(state.campus.trim().uppercase(), campusFontSize, maxWidth = 455f)
+        val campusOffset = (campusLines.size - 1) * campusLineHeight
 
         // Pre-compute wrapped title lines so titleOffset is known for vertical lines & lower blocks
         val titleFontSize = 20.04f * reportScale
         val titleLineHeight = 23f * reportScale
         val titleLines = wrapTitle(state.title.trim(), titleFontSize, maxWidth = 475f)
         val titleOffset = (titleLines.size - 1) * titleLineHeight
+        val combinedOffset = campusOffset + titleOffset
 
         // 2. Decorative vertical lines (Individual mode only)
         if (!state.isGroup) {
-            val lineScale = 1f - max(0f, titleOffset - 46f) / 167.25f
+            val lineScale = 1f - max(0f, combinedOffset - 46f) / 167.25f
             canvas.save()
-            canvas.translate(0f, 454.64f + titleOffset)
+            canvas.translate(0f, 454.64f + combinedOffset)
             canvas.scale(1f, lineScale)
             canvas.translate(0f, -454.64f)
             canvas.drawLine(297.27f, 454.64f, 297.28f, 621.89f, linePaint)
@@ -123,22 +131,22 @@ class CoverRenderer {
             455f,
             Paint.Align.CENTER
         )
-        drawFittedText(
-            canvas,
-            state.campus.trim().uppercase(),
-            CENTER_X,
-            286.73f,
-            20.04f * institutionScale,
-            455f,
-            Paint.Align.CENTER
-        )
+        // Multi-line wrapped campus name (centered, un-shrunk)
+        textPaint.textSize = campusFontSize
+        textPaint.textAlign = Paint.Align.CENTER
+        textPaint.textScaleX = 1f
+        campusLines.forEachIndexed { index, line ->
+            if (line.isNotEmpty()) {
+                canvas.drawText(line, CENTER_X, 286.73f + index * campusLineHeight, textPaint)
+            }
+        }
 
         // 6. Report Heading, "ON", Title & Lab Marker
         drawFittedText(
             canvas,
             state.heading.trim(),
             CENTER_X,
-            347.45f,
+            347.45f + campusOffset,
             24.00f * reportScale,
             455f,
             Paint.Align.CENTER
@@ -147,7 +155,7 @@ class CoverRenderer {
             canvas,
             state.headingConnector.trim(),
             CENTER_X,
-            376.73f,
+            376.73f + campusOffset,
             20.04f * reportScale,
             455f,
             Paint.Align.CENTER
@@ -159,7 +167,7 @@ class CoverRenderer {
         textPaint.textScaleX = 1f
         titleLines.forEachIndexed { index, line ->
             if (line.isNotEmpty()) {
-                canvas.drawText(line, CENTER_X, 408.00f + index * titleLineHeight, textPaint)
+                canvas.drawText(line, CENTER_X, 408.00f + campusOffset + index * titleLineHeight, textPaint)
             }
         }
 
@@ -172,7 +180,7 @@ class CoverRenderer {
                 canvas,
                 labText,
                 CENTER_X,
-                436.61f + titleOffset,
+                436.61f + combinedOffset,
                 18.00f * reportScale,
                 205f,
                 Paint.Align.CENTER
@@ -186,7 +194,7 @@ class CoverRenderer {
             drawGroupFooter(
                 canvas = canvas,
                 state = state,
-                titleOffset = titleOffset,
+                titleOffset = combinedOffset,
                 groupByScale = groupByScale,
                 toScale = toScale,
                 dateScale = dateScale,
@@ -196,7 +204,7 @@ class CoverRenderer {
             drawIndividualFooter(
                 canvas = canvas,
                 state = state,
-                titleOffset = titleOffset,
+                titleOffset = combinedOffset,
                 individualByScale = individualByScale,
                 toScale = toScale,
                 dateScale = dateScale,
@@ -280,23 +288,23 @@ class CoverRenderer {
             Paint.Align.LEFT
         )
 
-        // Right column: Submitted To
+        // Right column: Submitted To (shifted right for balanced spacing in Solo & Compiled)
         drawFittedText(
             canvas,
             "SUBMITTED TO:",
-            320.23f,
+            348f,
             718.30f,
             15.96f * toScale,
-            217f,
+            196f,
             Paint.Align.LEFT
         )
         drawDepartment(
             canvas = canvas,
             department = state.department.trim(),
-            x = 320.23f,
+            x = 348f,
             startY = 744.30f,
             fontSize = 14.04f * toScale,
-            maxWidth = 217f,
+            maxWidth = 196f,
             align = Paint.Align.LEFT
         )
     }
@@ -311,8 +319,11 @@ class CoverRenderer {
         dateValue: String
     ) {
         val activeMembers = state.members.map { it.formatted() }.filter { it.isNotEmpty() }
-        val submittedByY = max(506f, 456f + titleOffset)
-        val memberSpacing = max(15f, 15f * groupByScale)
+        // Keep SUBMITTED BY higher up for short titles, and push down if the title wraps longer
+        val lastTitleLineY = 408.00f + titleOffset
+        val submittedByY = max(474f, lastTitleLineY + 52f)
+        val memberSpacing = max(22f, 22f * groupByScale)
+        val firstMemberOffset = 28f
 
         drawFittedText(
             canvas,
@@ -329,14 +340,19 @@ class CoverRenderer {
                 canvas,
                 line,
                 CENTER_X,
-                submittedByY + 24f + memberSpacing * idx,
+                submittedByY + firstMemberOffset + memberSpacing * idx,
                 14.04f * groupByScale,
                 451f,
                 Paint.Align.CENTER
             )
         }
 
-        val submittedToY = max(585f, submittedByY + 46f) + memberSpacing * activeMembers.size
+        val lastMemberY = if (activeMembers.isNotEmpty()) {
+            submittedByY + firstMemberOffset + memberSpacing * (activeMembers.size - 1)
+        } else {
+            submittedByY
+        }
+        val submittedToY = max(566f, lastMemberY + 44f)
         val teacher = state.teacherName.trim()
 
         drawFittedText(
@@ -354,7 +370,7 @@ class CoverRenderer {
                 canvas,
                 teacher,
                 CENTER_X,
-                submittedToY + 24f,
+                submittedToY + 28f,
                 14.04f * toScale,
                 451f,
                 Paint.Align.CENTER
@@ -365,7 +381,7 @@ class CoverRenderer {
             canvas = canvas,
             department = state.department.trim(),
             x = CENTER_X,
-            startY = submittedToY + if (teacher.isNotEmpty()) 40f else 24f,
+            startY = submittedToY + if (teacher.isNotEmpty()) 50f else 28f,
             fontSize = 14.04f * toScale,
             maxWidth = 445f,
             align = Paint.Align.CENTER

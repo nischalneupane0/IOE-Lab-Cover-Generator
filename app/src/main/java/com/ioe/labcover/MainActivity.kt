@@ -1,5 +1,6 @@
 package com.ioe.labcover
 
+import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.os.Bundle
@@ -73,6 +74,16 @@ class MainActivity : ComponentActivity() {
                     onToggleDarkMode = {
                         darkMode = !darkMode
                         uiPrefs.edit().putBoolean(KEY_DARK_MODE, darkMode).apply()
+                    },
+                    onExitApp = {
+                        // Exit straight to the home screen instead of revealing whatever app was underneath
+                        viewModel.flushPreferences()
+                        val homeIntent = Intent(Intent.ACTION_MAIN).apply {
+                            addCategory(Intent.CATEGORY_HOME)
+                            flags = Intent.FLAG_ACTIVITY_NEW_TASK
+                        }
+                        startActivity(homeIntent)
+                        finish()
                     }
                 )
             }

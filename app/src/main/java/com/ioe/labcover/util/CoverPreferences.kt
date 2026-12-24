@@ -1,5 +1,6 @@
 package com.ioe.labcover.util
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.content.SharedPreferences
 import com.ioe.labcover.model.AdDate
@@ -7,6 +8,7 @@ import com.ioe.labcover.model.CalendarSystem
 import com.ioe.labcover.model.CoverFont
 import com.ioe.labcover.model.CoverTemplate
 import com.ioe.labcover.model.CoverUiState
+import com.ioe.labcover.model.DateFormatStyle
 import com.ioe.labcover.model.FontScalePresets
 import com.ioe.labcover.model.FontScaleSection
 import com.ioe.labcover.model.GroupMember
@@ -15,24 +17,75 @@ import com.ioe.labcover.model.SelectedSubmissionDate
 import com.ioe.labcover.model.SubmissionMode
 
 /**
- * Lightweight SharedPreferences persistence for CoverUiState.
- * Avoids heavy serialization overhead while preserving the user's draft across restarts.
+ * Lightweight SharedPreferences persistence keeping **separate drafts** for
+ * Individual and Group submission modes so neither leaks into the other.
  */
 class CoverPreferences(context: Context) {
 
-    private val prefs: SharedPreferences =
-        context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    private val appContext = context.applicationContext
+    private val metaPrefs: SharedPreferences =
+        appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    private val individualPrefs: SharedPreferences =
+        appContext.getSharedPreferences(PREFS_INDIVIDUAL, Context.MODE_PRIVATE)
+    private val groupPrefs: SharedPreferences =
+        appContext.getSharedPreferences(PREFS_GROUP, Context.MODE_PRIVATE)
 
-    fun load(): CoverUiState {
-        if (!prefs.contains(KEY_UNIVERSITY)) return CoverUiState()
+    init {
+        migrateLegacyPrefsIfNeeded()
+    }
 
-        val mode = runCatching {
-            SubmissionMode.valueOf(prefs.getString(KEY_SUBMISSION_MODE, SubmissionMode.INDIVIDUAL.name)!!)
-        }.getOrDefault(SubmissionMode.INDIVIDUAL)
+    private fun prefsFor(mode: SubmissionMode): SharedPreferences =
+        if (mode == SubmissionMode.GROUP) groupPrefs else individualPrefs
 
+    /** One-time migration from the old single shared prefs file into its mode's separate store. */
+    private fun migrateLegacyPrefsIfNeeded() {
+        if (metaPrefs.getBoolean(KEY_MIGRATED_SEPARATE, false)) return
+        if (metaPrefs.contains(KEY_UNIVERSITY)) {
+            val legacyMode = runCatching {
+                SubmissionMode.valueOf(metaPrefs.getString(KEY_SUBMISSION_MODE, SubmissionMode.INDIVIDUAL.name)!!)
+            }.getOrDefault(SubmissionMode.INDIVIDUAL)
+            val legacyState = readFromPrefs(metaPrefs, legacyMode)
+            save(legacyState, synchronous = true)
+            metaPrefs.edit().putString(KEY_ACTIVE_MODE, legacyMode.name).commit()
+        }
+        metaPrefs.edit().putBoolean(KEY_MIGRATED_SEPARATE, true).commit()
+    }
+
+    fun loadActiveMode(): SubmissionMode = runCatching {
+        SubmissionMode.valueOf(metaPrefs.getString(KEY_ACTIVE_MODE, SubmissionMode.INDIVIDUAL.name)!!)
+    }.getOrDefault(SubmissionMode.INDIVIDUAL)
+
+    @SuppressLint("ApplySharedPref")
+    fun saveActiveMode(mode: SubmissionMode, synchronous: Boolean = false) {
+        val editor = metaPrefs.edit().putString(KEY_ACTIVE_MODE, mode.name)
+        if (synchronous) editor.commit() else editor.apply()
+    }
+
+    fun defaultStateFor(mode: SubmissionMode): CoverUiState = if (mode == SubmissionMode.GROUP) {
+        CoverUiState(
+            submissionMode = SubmissionMode.GROUP,
+            template = CoverTemplate.COMPILED,
+            heading = CoverTemplate.GROUP_DEFAULT_HEADING
+        )
+    } else {
+        CoverUiState(
+            submissionMode = SubmissionMode.INDIVIDUAL,
+            template = CoverTemplate.SOLO,
+            heading = CoverTemplate.SOLO.defaultHeading
+        )
+    }
+
+    fun load(mode: SubmissionMode = loadActiveMode()): CoverUiState {
+        val store = prefsFor(mode)
+        if (!store.contains(KEY_UNIVERSITY)) return defaultStateFor(mode)
+        return readFromPrefs(store, mode)
+    }
+
+    private fun readFromPrefs(prefs: SharedPreferences, mode: SubmissionMode): CoverUiState {
+        val defaultTemplate = if (mode == SubmissionMode.GROUP) CoverTemplate.COMPILED else CoverTemplate.SOLO
         val template = runCatching {
-            CoverTemplate.valueOf(prefs.getString(KEY_TEMPLATE, CoverTemplate.SOLO.name)!!)
-        }.getOrDefault(CoverTemplate.SOLO)
+            CoverTemplate.valueOf(prefs.getString(KEY_TEMPLATE, defaultTemplate.name)!!)
+        }.getOrDefault(defaultTemplate)
 
         val lastIndividual = runCatching {
             CoverTemplate.valueOf(prefs.getString(KEY_LAST_INDIV_TEMPLATE, CoverTemplate.SOLO.name)!!)
@@ -58,9 +111,12 @@ class CoverPreferences(context: Context) {
 
         val scales = FontScaleSection.entries.associateWith { section ->
             prefs.getInt("scale_${section.name}", FontScalePresets.DEFAULT)
-                .takeIf { it in FontScalePresets.options }
-                ?: FontScalePresets.DEFAULT
+                .coerceIn(FontScalePresets.MIN, FontScalePresets.MAX)
         }
+
+        val dateFormatStyle = runCatching {
+            DateFormatStyle.valueOf(prefs.getString(KEY_DATE_FORMAT_STYLE, DateFormatStyle.LONG.name)!!)
+        }.getOrDefault(DateFormatStyle.LONG)
 
         val dateAdY = prefs.getInt(KEY_DATE_AD_Y, -1)
         val dateAdM = prefs.getInt(KEY_DATE_AD_M, -1)
@@ -77,25 +133,28 @@ class CoverPreferences(context: Context) {
             }.getOrNull()
         } else null
 
+        val defaultHeading = CoverTemplate.defaultHeadingFor(mode, template)
+        val savedHeading = prefs.getString(KEY_HEADING, defaultHeading) ?: defaultHeading
+        val resolvedHeading = if (mode == SubmissionMode.GROUP && savedHeading.trim() == CoverTemplate.COMPILED.defaultHeading) {
+            CoverTemplate.GROUP_DEFAULT_HEADING
+        } else {
+            savedHeading
+        }
+
         return CoverUiState(
             submissionMode = mode,
-            template = template,
+            template = if (mode == SubmissionMode.GROUP) CoverTemplate.COMPILED else template,
             lastIndividualTemplate = lastIndividual,
             coverFont = font,
             university = prefs.getString(KEY_UNIVERSITY, "TRIBHUVAN UNIVERSITY") ?: "TRIBHUVAN UNIVERSITY",
             institute = prefs.getString(KEY_INSTITUTE, "INSTITUTE OF ENGINEERING") ?: "INSTITUTE OF ENGINEERING",
             campus = campus,
-            heading = (prefs.getString(KEY_HEADING, CoverTemplate.SOLO.defaultHeading) ?: CoverTemplate.SOLO.defaultHeading)
-                .let { saved ->
-                    // Migrate old group default "A COMPILED LAB REPORT" -> "A LAB REPORT"
-                    if (mode == SubmissionMode.GROUP && saved.trim() == CoverTemplate.COMPILED.defaultHeading) {
-                        CoverTemplate.GROUP_DEFAULT_HEADING
-                    } else saved
-                },
+            heading = resolvedHeading,
             headingConnector = prefs.getString(KEY_CONNECTOR, "ON") ?: "ON",
             title = prefs.getString(KEY_TITLE, "") ?: "",
             labNumber = prefs.getString(KEY_LAB_NUMBER, "") ?: "",
             submissionDate = selectedDate,
+            dateFormatStyle = dateFormatStyle,
             studentName = prefs.getString(KEY_STUDENT_NAME, "Nischal Neupane") ?: "",
             rollNumber = prefs.getString(KEY_ROLL_NUMBER, "079BEL053") ?: "",
             section = prefs.getString(KEY_SECTION, "CD") ?: "",
@@ -107,8 +166,10 @@ class CoverPreferences(context: Context) {
         )
     }
 
+    @SuppressLint("ApplySharedPref")
     fun save(state: CoverUiState, synchronous: Boolean = false) {
-        val editor = prefs.edit().apply {
+        val store = prefsFor(state.submissionMode)
+        val editor = store.edit().apply {
             putString(KEY_SUBMISSION_MODE, state.submissionMode.name)
             putString(KEY_TEMPLATE, state.template.name)
             putString(KEY_LAST_INDIV_TEMPLATE, state.lastIndividualTemplate.name)
@@ -126,6 +187,7 @@ class CoverPreferences(context: Context) {
             putString(KEY_SUBGROUP, state.subgroup)
             putString(KEY_TEACHER, state.teacherName)
             putString(KEY_DEPARTMENT, state.department)
+            putString(KEY_DATE_FORMAT_STYLE, state.dateFormatStyle.name)
 
             state.members.forEachIndexed { idx, member ->
                 putString("member_name_$idx", member.name)
@@ -156,14 +218,19 @@ class CoverPreferences(context: Context) {
         } else {
             editor.apply()
         }
+        saveActiveMode(state.submissionMode, synchronous = synchronous)
     }
 
-    fun clear() {
-        prefs.edit().clear().apply()
+    fun clear(mode: SubmissionMode) {
+        prefsFor(mode).edit().clear().apply()
     }
 
     companion object {
         private const val PREFS_NAME = "ioe_lab_cover_prefs"
+        private const val PREFS_INDIVIDUAL = "ioe_lab_cover_prefs_individual"
+        private const val PREFS_GROUP = "ioe_lab_cover_prefs_group"
+        private const val KEY_ACTIVE_MODE = "active_mode"
+        private const val KEY_MIGRATED_SEPARATE = "migrated_separate_v1"
         private const val KEY_SUBMISSION_MODE = "submission_mode"
         private const val KEY_TEMPLATE = "template"
         private const val KEY_LAST_INDIV_TEMPLATE = "last_indiv_template"
@@ -186,5 +253,6 @@ class CoverPreferences(context: Context) {
         private const val KEY_DATE_AD_D = "date_ad_d"
         private const val KEY_DATE_CAL = "date_cal"
         private const val KEY_DATE_TEXT = "date_text"
+        private const val KEY_DATE_FORMAT_STYLE = "date_format_style"
     }
 }

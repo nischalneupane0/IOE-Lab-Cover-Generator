@@ -42,6 +42,11 @@ enum class CalendarSystem(val shortLabel: String, val fullLabel: String) {
     AD("AD", "Gregorian (AD)")
 }
 
+enum class DateFormatStyle(val label: String) {
+    LONG("Poush 9, 2083"),
+    SLASH("2083/09/09")
+}
+
 @Immutable
 data class GroupMember(
     val name: String = "",
@@ -79,17 +84,31 @@ data class SelectedSubmissionDate(
 )
 
 object FontScalePresets {
-    val options: List<Int> = listOf(80, 90, 100, 105, 115)
+    const val MIN = 50
+    const val MAX = 150
+    const val STEP = 5
     const val DEFAULT = 100
 }
 
 object IoeCatalog {
     val campuses: List<String> = listOf(
+        // Constituent Campuses (5)
         "Pulchowk Campus",
         "Thapathali Campus",
         "Purwanchal Campus",
         "Pashchimanchal Campus",
-        "Chitwan Engineering Campus"
+        "Chitwan Engineering Campus",
+        // Affiliated Colleges (10)
+        "Advanced College of Engineering and Management",
+        "Himalaya College of Engineering",
+        "Janakpur Engineering College",
+        "Kantipur Engineering College",
+        "Kathford International College of Engineering and Management",
+        "Kathmandu Engineering College",
+        "Khwopa College of Engineering",
+        "Lalitpur Engineering College",
+        "National College of Engineering",
+        "Sagarmatha Engineering College"
     )
 
     val departmentsByCampus: Map<String, List<String>> = mapOf(
@@ -128,6 +147,71 @@ object IoeCatalog {
         ),
         "Chitwan Engineering Campus" to listOf(
             "Architecture"
+        ),
+        "Advanced College of Engineering and Management" to listOf(
+            "Applied Sciences",
+            "Civil Engineering",
+            "Computer Engineering",
+            "Electrical Engineering",
+            "Electronics and Communication Engineering"
+        ),
+        "Himalaya College of Engineering" to listOf(
+            "Applied Sciences",
+            "Architecture",
+            "Civil Engineering",
+            "Computer Engineering",
+            "Electronics and Communication Engineering"
+        ),
+        "Janakpur Engineering College" to listOf(
+            "Applied Sciences",
+            "Civil Engineering",
+            "Computer Engineering",
+            "Electronics and Communication Engineering"
+        ),
+        "Kantipur Engineering College" to listOf(
+            "Applied Sciences",
+            "Civil Engineering",
+            "Computer Engineering",
+            "Electrical Engineering",
+            "Electronics and Communication Engineering"
+        ),
+        "Kathford International College of Engineering and Management" to listOf(
+            "Applied Sciences",
+            "Civil Engineering",
+            "Computer Engineering",
+            "Electronics and Communication Engineering"
+        ),
+        "Kathmandu Engineering College" to listOf(
+            "Applied Sciences",
+            "Architecture",
+            "Civil Engineering",
+            "Computer Engineering",
+            "Electrical Engineering",
+            "Electronics and Communication Engineering"
+        ),
+        "Khwopa College of Engineering" to listOf(
+            "Applied Sciences",
+            "Civil Engineering",
+            "Computer Engineering",
+            "Electrical Engineering"
+        ),
+        "Lalitpur Engineering College" to listOf(
+            "Applied Sciences",
+            "Civil Engineering",
+            "Computer Engineering"
+        ),
+        "National College of Engineering" to listOf(
+            "Applied Sciences",
+            "Civil Engineering",
+            "Computer Engineering",
+            "Electrical Engineering",
+            "Electronics and Communication Engineering"
+        ),
+        "Sagarmatha Engineering College" to listOf(
+            "Applied Sciences",
+            "Civil Engineering",
+            "Computer Engineering",
+            "Electronics and Communication Engineering"
         )
     )
 
@@ -153,6 +237,7 @@ data class CoverUiState(
     val title: String = "",
     val labNumber: String = "",
     val submissionDate: SelectedSubmissionDate? = null,
+    val dateFormatStyle: DateFormatStyle = DateFormatStyle.LONG,
 
     // Individual submitted by
     val studentName: String = "Nischal Neupane",

@@ -11,58 +11,57 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
-// Deep Academic Navy & Slate palette tailored for IOE / TU engineering studio
-private val AcademicNavy = Color(0xFF17457B)
-private val AcademicNavyDark = Color(0xFF0E2C52)
-private val AcademicNavyContainer = Color(0xFFD6E4F7)
-private val SlateAccent = Color(0xFF3E5C76)
-private val SlateContainer = Color(0xFFE3ECF5)
-private val WarmAmber = Color(0xFFB45309)
-private val WarmAmberContainer = Color(0xFFFEF3C7)
+// Brand palette derived directly from logo.svg (#4F7DF3 -> #2A1E7A, #A9B8E8, #FFE27A -> #FFA41B)
+private val LogoRoyalBlue = Color(0xFF3B5FE0)
+private val LogoDeepIndigo = Color(0xFF2A1E7A)
+private val LogoInkIndigo = Color(0xFF1E2268)
+private val LogoPeriwinkleContainer = Color(0xFFE1E8FD)
+private val LogoSparkleGoldDark = Color(0xFFD98200)
+private val LogoSparkleGoldContainer = Color(0xFFFFF2C6)
 val NepalSaturdayAccent = Color(0xFFC62828)
 
 private val LightColorScheme = lightColorScheme(
-    primary = AcademicNavy,
+    primary = LogoRoyalBlue,
     onPrimary = Color.White,
-    primaryContainer = AcademicNavyContainer,
-    onPrimaryContainer = AcademicNavyDark,
-    secondary = SlateAccent,
+    primaryContainer = LogoPeriwinkleContainer,
+    onPrimaryContainer = LogoInkIndigo,
+    secondary = LogoDeepIndigo,
     onSecondary = Color.White,
-    secondaryContainer = SlateContainer,
-    onSecondaryContainer = Color(0xFF16283B),
-    tertiary = WarmAmber,
+    secondaryContainer = Color(0xFFE9ECFB),
+    onSecondaryContainer = LogoInkIndigo,
+    tertiary = LogoSparkleGoldDark,
     onTertiary = Color.White,
-    tertiaryContainer = WarmAmberContainer,
-    onTertiaryContainer = Color(0xFF451A03),
-    background = Color(0xFFF3F6FA),
-    onBackground = Color(0xFF142133),
+    tertiaryContainer = LogoSparkleGoldContainer,
+    onTertiaryContainer = Color(0xFF422700),
+    background = Color(0xFFF4F6FC),
+    onBackground = Color(0xFF151A36),
     surface = Color(0xFFFFFFFF),
-    onSurface = Color(0xFF142133),
-    surfaceVariant = Color(0xFFE8EFF7),
-    onSurfaceVariant = Color(0xFF495D75),
-    outline = Color(0xFFB8C7DB),
-    outlineVariant = Color(0xFFDCE5F0)
+    onSurface = Color(0xFF151A36),
+    surfaceVariant = Color(0xFFE9EEF9),
+    onSurfaceVariant = Color(0xFF4D567B),
+    outline = Color(0xFFB8C3E6),
+    outlineVariant = Color(0xFFDDE3F4)
 )
 
 private val DarkColorScheme = darkColorScheme(
-    primary = Color(0xFF9AC5F8),
-    onPrimary = Color(0xFF07254B),
-    primaryContainer = Color(0xFF1A3E6E),
-    onPrimaryContainer = Color(0xFFD6E4F7),
-    secondary = Color(0xFFB6CAE0),
-    onSecondary = Color(0xFF1B3147),
-    secondaryContainer = Color(0xFF283E54),
-    onSecondaryContainer = Color(0xFFD8E6F5),
-    tertiary = Color(0xFFFBBF24),
-    onTertiary = Color(0xFF451A03),
-    background = Color(0xFF0E141D),
-    onBackground = Color(0xFFE5ECF5),
-    surface = Color(0xFF151E2B),
-    onSurface = Color(0xFFE5ECF5),
-    surfaceVariant = Color(0xFF202C3D),
-    onSurfaceVariant = Color(0xFFAABBD0),
-    outline = Color(0xFF44556B),
-    outlineVariant = Color(0xFF2A3749)
+    primary = Color(0xFF8EAAFA),
+    onPrimary = Color(0xFF0E1848),
+    primaryContainer = Color(0xFF26347A),
+    onPrimaryContainer = Color(0xFFDFE7FF),
+    secondary = Color(0xFFA9B8E8),
+    onSecondary = Color(0xFF18204A),
+    secondaryContainer = Color(0xFF222A56),
+    onSecondaryContainer = Color(0xFFDCE3FA),
+    tertiary = Color(0xFFFFD257),
+    onTertiary = Color(0xFF3E2600),
+    background = Color(0xFF0D1022),
+    onBackground = Color(0xFFE8ECFA),
+    surface = Color(0xFF141933),
+    onSurface = Color(0xFFE8ECFA),
+    surfaceVariant = Color(0xFF1E2547),
+    onSurfaceVariant = Color(0xFFA9B4D8),
+    outline = Color(0xFF454F7A),
+    outlineVariant = Color(0xFF293159)
 )
 
 private val StudioTypography = Typography(

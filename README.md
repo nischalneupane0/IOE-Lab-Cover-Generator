@@ -1,10 +1,10 @@
 <div align="center">
   <img src="logo.svg" alt="IOE Lab Cover Generator Logo" width="120" height="120" />
   <h1>IOE Lab Cover Generator</h1>
-  <p>A fast, lightweight (<strong>1.36 MB</strong>), 100% offline Android app built with <strong>Kotlin & Jetpack Compose</strong> for generating print-ready <strong>Tribhuvan University / Institute of Engineering (IOE)</strong> A4 lab report cover pages.</p>
+  <p>A fast, lightweight (<strong>1.37 MB</strong>), 100% offline Android app built with <strong>Kotlin & Jetpack Compose</strong> for generating print-ready <strong>Tribhuvan University / Institute of Engineering (IOE)</strong> A4 lab report cover pages.</p>
   <p>
     <a href="https://github.com/nischalneupane0/IOE-Lab-Cover-Generator/releases/latest">
-      <img src="https://img.shields.io/badge/Download-Latest%20APK%20(1.36%20MB)-17457B?style=for-the-badge&logo=android&logoColor=white" alt="Download Latest APK" />
+      <img src="https://img.shields.io/badge/Download-Latest%20APK%20(1.37%20MB)-3B5FE0?style=for-the-badge&logo=android&logoColor=white" alt="Download Latest APK" />
     </a>
   </p>
 </div>
@@ -14,19 +14,20 @@
 ## Features
 
 - **Exact A4 Print-Ready Geometry (`595.32 × 841.92 pt`)**: Shared pure-Kotlin `CoverRenderer` draws directly onto `android.graphics.Canvas` for both the live preview and vector `PdfDocument` export — matching double border frames, official TU emblem, dynamic vertical rules, word/character wrapping, and horizontal glyph scaling.
-- **Individual & Group Submissions**:
+- **Individual & Group Submissions (Separate Saved Drafts)**:
   - **Individual mode:** Switch between `Solo` (with lab number marker) and `Compiled` layouts.
-  - **Group mode:** Supports up to 4 group members (name + roll number) and teacher's name, defaulting to the `A LAB REPORT` heading.
+  - **Group mode:** Supports up to 4 group members (auto-capitalized names + uppercase roll numbers) and teacher's name, defaulting to the `A LAB REPORT` heading.
+  - Both modes save and restore completely **independent drafts** so fields never leak across modes.
 - **Customizable Heading & Connector**: Edit both the report heading and the text after it (default `ON`, clear to hide).
-- **All 5 IOE Campuses & Departments**: Pulchowk, Thapathali, Purwanchal, Pashchimanchal, and Chitwan Engineering Campus (auto-selecting Architecture), with polished Material 3 dropdowns.
-- **Typography & Per-Section Font Scales**: 5 font families (`Cambria`, `Times New Roman`, `Georgia`, `Arial`, `Calibri`) and independent font scales (`80%`–`115%` + per-section reset) for Institution, Report, Date, Submitted By, and Submitted To.
-- **Interactive AD & BS Date Picker**: Monthly calendar dialog supporting both **Bikram Sambat (1978–2099 BS)** and **Gregorian (AD)** dates with year-grid jump, month navigation, Nepal timezone (`Asia/Kathmandu`) `Today` button, Saturday highlighting, and live BS ↔ AD conversion.
+- **All 5 Constituent & 10 Affiliated IOE Campuses**: Full department mappings for every constituent and affiliated college, with styled Material 3 dropdowns and automatic centered multi-line wrapping for long campus names.
+- **Typography & Per-Section Font Scales**: 5 font families (`Cambria`, `Times New Roman`, `Georgia`, `Arial`, `Calibri`) and compact **`-` / `+` 5% steppers** (`50%`–`150%` + reset) for Institution, Report (old 90% baseline as 100%), Date, Submitted By, and Submitted To.
+- **Interactive AD & BS Date Picker**: Monthly calendar dialog supporting both **Bikram Sambat (1978–2099 BS)** and **Gregorian (AD)** dates with year-grid jump, month navigation, Nepal timezone (`Asia/Kathmandu`) `Today` button, Saturday highlighting, live BS ↔ AD conversion, and dynamic date format toggle (`Poush 9, 2083` | `2083/09/09`).
 - **Built-in Cover Library (`My Covers`) & Viewer**:
   - Every printed cover is automatically saved to `Downloads/LabCovers/` (replacing older copies of the same name).
-  - Browse saved covers with cached thumbnails, pinch-to-zoom / double-tap inside the built-in PDF viewer (no external browser needed), share, print, or delete.
-- **Light & Dark Themes**: Opens in **Light Mode** by default with a top-bar toggle; choice persists across restarts.
-- **100% Offline & Lightweight**: No `INTERNET` permission required. Minified & resource-shrunk release APK is **1.36 MB** with fast cold startup and in-memory thumbnail/list caching.
-- **Seamless Editing**: Instant switching between **Editor** and **Live A4 Preview** preserving scroll position and zoom, keyboard-aware layout (`imePadding()`), and synchronous draft persistence across app exits and Recents clears.
+  - Browse saved covers with preloaded/cached thumbnails, pinch-to-zoom / double-tap inside the built-in PDF viewer (no external browser needed), share, print, or delete.
+- **Logo-Matched Light & Dark Themes**: Opens in **Light Mode** by default with a top-bar toggle and palette derived directly from `logo.svg` (`#3B5FE0`, `#2A1E7A`, `#A9B8E8`, `#FFD257`).
+- **100% Offline & Lightweight**: No `INTERNET` permission required. Minified & resource-shrunk release APK is **1.37 MB** with fast cold startup and in-memory thumbnail/list caching.
+- **Seamless Editing**: Instant switching between **Editor** and **Live A4 Preview** preserving scroll position and zoom, **Print** button shown only in preview, `BringIntoViewRequester` + `imePadding()` keyboard visibility on every text field, clean exit straight to Home on Back, and synchronous draft persistence across app exits and Recents clears.
 
 ## Download
 

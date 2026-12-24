@@ -1,6 +1,7 @@
 package com.ioe.labcover.ui
 
 import android.graphics.Bitmap
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -45,6 +46,7 @@ import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -73,11 +75,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
@@ -86,6 +90,7 @@ import com.ioe.labcover.model.CalendarSystem
 import com.ioe.labcover.model.CoverFont
 import com.ioe.labcover.model.CoverTemplate
 import com.ioe.labcover.model.CoverUiState
+import com.ioe.labcover.model.DateFormatStyle
 import com.ioe.labcover.model.FontScalePresets
 import com.ioe.labcover.model.FontScaleSection
 import com.ioe.labcover.model.IoeCatalog
@@ -110,7 +115,8 @@ fun CoverGeneratorScreen(
     renderer: CoverRenderer,
     emblem: Bitmap?,
     isDarkMode: Boolean = false,
-    onToggleDarkMode: () -> Unit = {}
+    onToggleDarkMode: () -> Unit = {},
+    onExitApp: () -> Unit = {}
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -129,6 +135,8 @@ fun CoverGeneratorScreen(
         MyCoversScreen(onBack = { showMyCovers = false })
         return
     }
+
+    BackHandler(onBack = onExitApp)
 
     val handlePrint: () -> Unit = {
         // Keep a copy in My Covers, then open the print dialog
@@ -174,10 +182,27 @@ fun CoverGeneratorScreen(
         topBar = {
             TopAppBar(
                 title = {
-                    Text(
-                        text = "IOE Lab Cover",
-                        style = MaterialTheme.typography.titleLarge
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = MaterialTheme.colorScheme.primary,
+                            shadowElevation = 2.dp
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Description,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onPrimary,
+                                modifier = Modifier
+                                    .padding(7.dp)
+                                    .size(20.dp)
+                            )
+                        }
+                        Spacer(Modifier.width(10.dp))
+                        Text(
+                            text = "IOE Lab Cover",
+                            style = MaterialTheme.typography.titleLarge
+                        )
+                    }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.surface
@@ -200,13 +225,19 @@ fun CoverGeneratorScreen(
         },
         floatingActionButton = {
             val isKeyboardOpen = WindowInsets.ime.getBottom(LocalDensity.current) > 0
-            if (!isKeyboardOpen) {
+            val isWide = LocalConfiguration.current.screenWidthDp >= 720
+            if (!isKeyboardOpen && (isWide || compactTabIndex == 1)) {
                 ExtendedFloatingActionButton(
                     onClick = handlePrint,
+                    shape = RoundedCornerShape(16.dp),
                     icon = { Icon(Icons.Rounded.Print, contentDescription = null) },
-                    text = { Text("Print") },
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary
+                    text = { Text("Print", fontWeight = FontWeight.SemiBold) },
+                    containerColor = MaterialTheme.colorScheme.secondary,
+                    contentColor = MaterialTheme.colorScheme.onSecondary,
+                    elevation = FloatingActionButtonDefaults.elevation(
+                        defaultElevation = 8.dp,
+                        pressedElevation = 10.dp
+                    )
                 )
             }
         }
@@ -248,13 +279,17 @@ fun CoverGeneratorScreen(
                 Column(modifier = Modifier.fillMaxSize()) {
                     Surface(
                         color = MaterialTheme.colorScheme.surface,
-                        tonalElevation = 1.dp
+                        shadowElevation = 2.dp
                     ) {
-                        SingleChoiceSegmentedButtonRow(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 10.dp)
-                        ) {
+                        Column {
+                            HorizontalDivider(
+                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
+                            )
+                            SingleChoiceSegmentedButtonRow(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp, vertical = 10.dp)
+                            ) {
                             SegmentedButton(
                                 selected = compactTabIndex == 0,
                                 onClick = { compactTabIndex = 0 },
@@ -288,6 +323,7 @@ fun CoverGeneratorScreen(
                             ) {
                                 Text("Live A4 Preview")
                             }
+                        }
                         }
                     }
 
@@ -546,14 +582,14 @@ private fun EditorPanel(
             Spacer(Modifier.height(6.dp))
 
             val selectedDate = state.submissionDate
-            val equivalentSubtext = remember(selectedDate) {
+            val equivalentSubtext = remember(selectedDate, state.dateFormatStyle) {
                 if (selectedDate == null) {
                     "Tap to open interactive BS & AD calendar"
                 } else if (selectedDate.calendar == CalendarSystem.BS) {
-                    "BS · Equivalent AD: ${BsDateConverter.formatAd(selectedDate.adDate)}"
+                    "BS · Equivalent AD: ${BsDateConverter.formatAd(selectedDate.adDate, state.dateFormatStyle)}"
                 } else {
                     val bs = BsDateConverter.toBs(selectedDate.adDate)
-                    if (bs != null) "AD · Equivalent BS: ${BsDateConverter.formatBs(bs)}"
+                    if (bs != null) "AD · Equivalent BS: ${BsDateConverter.formatBs(bs, state.dateFormatStyle)}"
                     else "Gregorian (AD)"
                 }
             }
@@ -599,6 +635,39 @@ private fun EditorPanel(
             }
 
             Spacer(Modifier.height(10.dp))
+            Text(
+                text = "Date format",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(Modifier.height(6.dp))
+            val previewDateLabels = remember(selectedDate) {
+                val activeCal = selectedDate?.calendar ?: CalendarSystem.BS
+                val activeAd = selectedDate?.adDate ?: BsDateConverter.todayAdInKathmandu()
+                DateFormatStyle.entries.map { style ->
+                    when (activeCal) {
+                        CalendarSystem.BS -> {
+                            val bs = BsDateConverter.toBs(activeAd)
+                            if (bs != null) BsDateConverter.formatBs(bs, style)
+                            else BsDateConverter.formatAd(activeAd, style)
+                        }
+                        CalendarSystem.AD -> BsDateConverter.formatAd(activeAd, style)
+                    }
+                }
+            }
+            SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                DateFormatStyle.entries.forEachIndexed { idx, style ->
+                    SegmentedButton(
+                        selected = state.dateFormatStyle == style,
+                        onClick = { viewModel.onDateFormatStyleChange(style) },
+                        shape = SegmentedButtonDefaults.itemShape(idx, DateFormatStyle.entries.size)
+                    ) {
+                        Text(previewDateLabels[idx], fontSize = 12.sp)
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(10.dp))
             FontScaleControlRow(
                 label = "Date font size",
                 currentPercent = state.sectionScales[FontScaleSection.DATE] ?: FontScalePresets.DEFAULT,
@@ -625,7 +694,8 @@ private fun EditorPanel(
                 StudioTextField(
                     label = "Roll number",
                     value = state.rollNumber,
-                    onValueChange = viewModel::onRollNumberChange
+                    onValueChange = viewModel::onRollNumberChange,
+                    capitalization = KeyboardCapitalization.Characters
                 )
                 Spacer(Modifier.height(10.dp))
                 Row(
@@ -664,12 +734,14 @@ private fun EditorPanel(
                             label = "Member ${idx + 1} name",
                             value = member.name,
                             onValueChange = { viewModel.onMemberNameChange(idx, it) },
+                            capitalization = KeyboardCapitalization.Words,
                             modifier = Modifier.weight(1.25f)
                         )
                         StudioTextField(
                             label = "Roll no.",
                             value = member.roll,
                             onValueChange = { viewModel.onMemberRollChange(idx, it) },
+                            capitalization = KeyboardCapitalization.Characters,
                             modifier = Modifier.weight(0.95f)
                         )
                     }
@@ -691,7 +763,8 @@ private fun EditorPanel(
                         label = "Teacher's name",
                         value = state.teacherName,
                         onValueChange = viewModel::onTeacherNameChange,
-                        placeholder = "e.g., Asst. Prof. ..."
+                        placeholder = "e.g., Asst. Prof. ...",
+                        capitalization = KeyboardCapitalization.Words
                     )
                 }
             }
